@@ -12,10 +12,14 @@ from ..services.recommendation_engine import recommendation_engine
 from .auth import get_current_user
 
 router = APIRouter(prefix="/user", tags=["user"])
-
+users_me_router = APIRouter(prefix="/users", tags=["users"])
 
 @router.get("/profile", response_model=schemas.UserResponse)
 async def get_profile(user: db_models.User = Depends(get_current_user)):
+    return user
+
+@users_me_router.get("/me", response_model=schemas.UserResponse)
+async def get_me(user: db_models.User = Depends(get_current_user)):
     return user
 
 
@@ -236,6 +240,110 @@ async def cancel_order(
 
 # ── Address Management ──
 
+users_me_router = APIRouter(prefix="/users", tags=["users"])
+
+@users_me_router.get("/me/addresses", response_model=List[schemas.AddressResponse])
+async def get_my_addresses(
+    db: AsyncSession = Depends(get_db),
+    user: db_models.User = Depends(get_current_user)
+):
+    result = await db.execute(
+        select(db_models.Address)
+        .where(db_models.Address.user_id == user.id)
+        .order_by(db_models.Address.is_default.desc())
+    )
+    return result.scalars().all()
+
+@users_me_router.post("/me/addresses", response_model=schemas.AddressResponse)
+async def create_my_address(
+    data: schemas.AddressCreate,
+    db: AsyncSession = Depends(get_db),
+    user: db_models.User = Depends(get_current_user)
+):
+    if data.is_default:
+        existing = await db.execute(
+            select(db_models.Address).where(
+                and_(db_models.Address.user_id == user.id, db_models.Address.is_default == True)
+            )
+        )
+        for addr in existing.scalars().all():
+            addr.is_default = False
+
+    address = db_models.Address(
+        user_id=user.id,
+        name=data.name,
+        phone=data.phone,
+        address_line=data.address_line,
+        address_line_2=data.address_line_2,
+        city=data.city,
+        state=data.state,
+        pincode=data.pincode,
+        country=data.country or "United States",
+        address_type=data.address_type or "Home",
+        is_default=data.is_default,
+    )
+    db.add(address)
+    await db.commit()
+    await db.refresh(address)
+    return address
+
+@users_me_router.put("/me/addresses/{address_id}", response_model=schemas.AddressResponse)
+async def update_my_address(
+    address_id: int,
+    data: schemas.AddressUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: db_models.User = Depends(get_current_user)
+):
+    result = await db.execute(
+        select(db_models.Address).where(db_models.Address.id == address_id)
+    )
+    address = result.scalars().first()
+    if not address:
+        raise HTTPException(status_code=404, detail="Address not found")
+    if address.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    update_data = data.model_dump(exclude_unset=True)
+
+    if update_data.get("is_default"):
+        existing = await db.execute(
+            select(db_models.Address).where(
+                and_(
+                    db_models.Address.user_id == user.id,
+                    db_models.Address.is_default == True,
+                    db_models.Address.id != address_id,
+                )
+            )
+        )
+        for addr in existing.scalars().all():
+            addr.is_default = False
+
+    for key, value in update_data.items():
+        setattr(address, key, value)
+
+    await db.commit()
+    await db.refresh(address)
+    return address
+
+@users_me_router.delete("/me/addresses/{address_id}")
+async def delete_my_address(
+    address_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: db_models.User = Depends(get_current_user)
+):
+    result = await db.execute(
+        select(db_models.Address).where(db_models.Address.id == address_id)
+    )
+    address = result.scalars().first()
+    if not address:
+        raise HTTPException(status_code=404, detail="Address not found")
+    if address.user_id != user.id:
+        raise HTTPException(status_code=403, detail="Access denied")
+
+    await db.delete(address)
+    await db.commit()
+    return {"status": "deleted"}
+
 @router.get("/addresses/{user_id}")
 async def get_addresses(
     user_id: int,
@@ -257,9 +365,12 @@ async def get_addresses(
             "name": a.name,
             "phone": a.phone,
             "address_line": a.address_line,
+            "address_line_2": a.address_line_2,
             "city": a.city,
             "state": a.state,
             "pincode": a.pincode,
+            "country": a.country or "United States",
+            "address_type": a.address_type or "Home",
             "is_default": a.is_default,
         }
         for a in addresses
@@ -272,43 +383,7 @@ async def add_address(
     db: AsyncSession = Depends(get_db),
     user: db_models.User = Depends(get_current_user),
 ):
-    if user.id != data.user_id:
-        raise HTTPException(status_code=403, detail="Access denied")
-
-    # If setting as default, unset other defaults
-    if data.is_default:
-        existing = await db.execute(
-            select(db_models.Address).where(
-                and_(db_models.Address.user_id == data.user_id, db_models.Address.is_default == True)
-            )
-        )
-        for addr in existing.scalars().all():
-            addr.is_default = False
-
-    address = db_models.Address(
-        user_id=data.user_id,
-        name=data.name,
-        phone=data.phone,
-        address_line=data.address_line,
-        city=data.city,
-        state=data.state,
-        pincode=data.pincode,
-        is_default=data.is_default,
-    )
-    db.add(address)
-    await db.commit()
-    await db.refresh(address)
-    return {
-        "id": address.id,
-        "user_id": address.user_id,
-        "name": address.name,
-        "phone": address.phone,
-        "address_line": address.address_line,
-        "city": address.city,
-        "state": address.state,
-        "pincode": address.pincode,
-        "is_default": address.is_default,
-    }
+    return await create_my_address(data, db, user)
 
 
 @router.put("/address/update/{address_id}")
@@ -318,47 +393,7 @@ async def update_address(
     db: AsyncSession = Depends(get_db),
     user: db_models.User = Depends(get_current_user),
 ):
-    result = await db.execute(
-        select(db_models.Address).where(db_models.Address.id == address_id)
-    )
-    address = result.scalars().first()
-    if not address:
-        raise HTTPException(status_code=404, detail="Address not found")
-    if address.user_id != user.id:
-        raise HTTPException(status_code=403, detail="Access denied")
-
-    update_data = data.model_dump(exclude_unset=True)
-
-    # If setting as default, unset other defaults
-    if update_data.get("is_default"):
-        existing = await db.execute(
-            select(db_models.Address).where(
-                and_(
-                    db_models.Address.user_id == user.id,
-                    db_models.Address.is_default == True,
-                    db_models.Address.id != address_id,
-                )
-            )
-        )
-        for addr in existing.scalars().all():
-            addr.is_default = False
-
-    for key, value in update_data.items():
-        setattr(address, key, value)
-
-    await db.commit()
-    await db.refresh(address)
-    return {
-        "id": address.id,
-        "user_id": address.user_id,
-        "name": address.name,
-        "phone": address.phone,
-        "address_line": address.address_line,
-        "city": address.city,
-        "state": address.state,
-        "pincode": address.pincode,
-        "is_default": address.is_default,
-    }
+    return await update_my_address(address_id, data, db, user)
 
 
 @router.delete("/address/{address_id}")
@@ -367,18 +402,7 @@ async def delete_address(
     db: AsyncSession = Depends(get_db),
     user: db_models.User = Depends(get_current_user),
 ):
-    result = await db.execute(
-        select(db_models.Address).where(db_models.Address.id == address_id)
-    )
-    address = result.scalars().first()
-    if not address:
-        raise HTTPException(status_code=404, detail="Address not found")
-    if address.user_id != user.id:
-        raise HTTPException(status_code=403, detail="Access denied")
-
-    await db.delete(address)
-    await db.commit()
-    return {"status": "deleted"}
+    return await delete_my_address(address_id, db, user)
 
 
 # ── Wishlist ──
@@ -477,3 +501,56 @@ async def remove_from_wishlist(
     await db.delete(item)
     await db.commit()
     return {"status": "removed"}
+
+
+# ── Recently Viewed ──
+
+@router.get("/recently-viewed", response_model=List[schemas.ProductResponse])
+async def get_recently_viewed(
+    limit: int = 10,
+    db: AsyncSession = Depends(get_db),
+    user: db_models.User = Depends(get_current_user)
+):
+    result = await db.execute(
+        select(db_models.RecentlyViewed)
+        .options(selectinload(db_models.RecentlyViewed.product).selectinload(db_models.Product.variants))
+        .where(db_models.RecentlyViewed.user_id == user.id)
+        .order_by(db_models.RecentlyViewed.viewed_at.desc())
+        .limit(limit * 2)
+    )
+    items = result.scalars().all()
+    seen = set()
+    prods = []
+    for item in items:
+        if item.product and item.product_id not in seen:
+            seen.add(item.product_id)
+            prods.append(item.product)
+            if len(prods) >= limit:
+                break
+    return prods
+
+
+# ── Buy Again ──
+
+@router.get("/buy-again", response_model=List[schemas.ProductResponse])
+async def get_buy_again(
+    db: AsyncSession = Depends(get_db),
+    user: db_models.User = Depends(get_current_user)
+):
+    # Fetch unique products from user's previous orders
+    result = await db.execute(
+        select(db_models.OrderItem)
+        .options(selectinload(db_models.OrderItem.product).selectinload(db_models.Product.variants))
+        .join(db_models.Order, db_models.OrderItem.order_id == db_models.Order.id)
+        .where(db_models.Order.user_id == user.id)
+        .order_by(db_models.Order.created_at.desc())
+    )
+    order_items = result.scalars().all()
+    seen = set()
+    buy_again_products = []
+    for item in order_items:
+        if item.product and item.product_id not in seen:
+            seen.add(item.product_id)
+            buy_again_products.append(item.product)
+    return buy_again_products
+

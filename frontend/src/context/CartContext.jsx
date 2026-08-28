@@ -1,7 +1,15 @@
-import React, { createContext, useState, useContext, useCallback, useEffect, useRef } from 'react';
+import React, { createContext, useState, useContext, useCallback, useEffect } from 'react';
 import { cartService } from '../services/api';
 
-const CartContext = createContext({ cartCount: 0, refreshCartCount: () => {}, lastWsMessage: null, setLastWsMessage: () => {} });
+const CartContext = createContext({
+  cartCount: 0,
+  refreshCartCount: () => {},
+  addToCart: async () => {},
+  removeFromCart: async () => {},
+  updateQuantity: async () => {},
+  lastWsMessage: null,
+  setLastWsMessage: () => {},
+});
 
 export const CartProvider = ({ children }) => {
   const [cartCount, setCartCount] = useState(0);
@@ -19,6 +27,24 @@ export const CartProvider = ({ children }) => {
     }
   }, []);
 
+  const addToCart = useCallback(async (productId, quantity = 1, variantId = null) => {
+    const result = await cartService.addToCart(productId, quantity, variantId);
+    await refreshCartCount();
+    return result;
+  }, [refreshCartCount]);
+
+  const removeFromCart = useCallback(async (productId) => {
+    const result = await cartService.removeFromCart(productId);
+    await refreshCartCount();
+    return result;
+  }, [refreshCartCount]);
+
+  const updateQuantity = useCallback(async (productId, quantity) => {
+    const result = await cartService.updateQuantity(productId, quantity);
+    await refreshCartCount();
+    return result;
+  }, [refreshCartCount]);
+
   // Auto-refresh cart count when WebSocket reports cart or purchase events for this user
   useEffect(() => {
     if (!lastWsMessage) return;
@@ -34,7 +60,11 @@ export const CartProvider = ({ children }) => {
   }, [lastWsMessage, refreshCartCount]);
 
   return (
-    <CartContext.Provider value={{ cartCount, setCartCount, refreshCartCount, lastWsMessage, setLastWsMessage }}>
+    <CartContext.Provider value={{
+      cartCount, setCartCount, refreshCartCount,
+      addToCart, removeFromCart, updateQuantity,
+      lastWsMessage, setLastWsMessage,
+    }}>
       {children}
     </CartContext.Provider>
   );

@@ -16,8 +16,33 @@ COLUMN_MIGRATIONS = [
     ("users", "name", "VARCHAR", None),
     ("orders", "status", "VARCHAR", "'processing'"),
     ("orders", "delivery_address", "VARCHAR", None),
+    ("orders", "order_number", "VARCHAR", None),
+    ("orders", "seller_id", "INTEGER", None),
+    ("orders", "delivery_charges", "FLOAT", "0.0"),
+    ("orders", "order_status", "VARCHAR", "'PLACED'"),
+    ("orders", "payment_status", "VARCHAR", "'PENDING'"),
+    ("orders", "updated_at", "DATETIME", None),
+    ("order_items", "variant_id", "INTEGER", None),
+    ("order_items", "seller_id", "INTEGER", None),
+    ("products", "subcategory", "VARCHAR", None),
+    ("products", "brand", "VARCHAR", None),
+    ("products", "product_type", "VARCHAR", None),
+    ("products", "images", "TEXT", None),
+    ("products", "specifications", "TEXT", None),
+    ("products", "available_stock", "INTEGER", "100"),
+    ("products", "reserved_stock", "INTEGER", "0"),
+    ("products", "sold_stock", "INTEGER", "0"),
+    ("products", "returned_stock", "INTEGER", "0"),
+    ("products", "rating", "FLOAT", "4.5"),
+    ("products", "review_count", "INTEGER", "12"),
+    ("products", "seller_id", "INTEGER", None),
+    ("products", "status", "VARCHAR", "'approved'"),
+    ("products", "updated_at", "DATETIME", None),
+    ("addresses", "address_line_2", "VARCHAR", None),
+    ("addresses", "country", "VARCHAR", "'United States'"),
+    ("addresses", "address_type", "VARCHAR", "'Home'"),
+    ("cart_items", "variant_id", "INTEGER", None),
 ]
-
 
 async def main():
     async with engine.begin() as conn:
@@ -34,7 +59,7 @@ async def main():
                 else:
                     print(f"  Column {table}.{col} — {e}")
 
-        # 2. Create any new tables (addresses, wishlists)
+        # 2. Create any new tables
         await conn.run_sync(Base.metadata.create_all)
         print("  New tables created (if any)")
 
@@ -43,3 +68,4 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+

@@ -1,97 +1,184 @@
 import sqlite3
+import json
+from datetime import datetime, timedelta
 
+CATEGORIES = [
+    {"name": "Electronics", "slug": "electronics", "description": "Laptops, Mobiles, Headphones & Accessories", "image_url": "https://images.unsplash.com/photo-1526738549149-8e07eca6c147?w=400&h=300&fit=crop"},
+    {"name": "Clothing", "slug": "clothing", "description": "Men & Women Fashion & Accessories", "image_url": "https://images.unsplash.com/photo-1489987707025-afc232f7ea0f?w=400&h=300&fit=crop"},
+    {"name": "Home & Garden", "slug": "home-garden", "description": "Appliances, Decor & Kitchenware", "image_url": "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=400&h=300&fit=crop"},
+    {"name": "Beauty", "slug": "beauty", "description": "Skincare, Makeup & Personal Care", "image_url": "https://images.unsplash.com/photo-1586495777744-4e6232bf2223?w=400&h=300&fit=crop"},
+    {"name": "Sports", "slug": "sports", "description": "Fitness Equipment, Athletic Apparel & Outdoor Gear", "image_url": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=300&fit=crop"},
+    {"name": "Books", "slug": "books", "description": "Best-sellers, Fiction, Non-Fiction & Tech", "image_url": "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&h=300&fit=crop"},
+    {"name": "Toys", "slug": "toys", "description": "Games, Building Sets & Collectibles", "image_url": "https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=400&h=300&fit=crop"}
+]
+
+# (Name, Description, Base Price, Current Price, Stock, Category, Subcategory, Brand, Product Type, Rating, Review Count, Image URL, Additional Images, Specs, Variants)
 PRODUCTS = [
-    # ELECTRONICS (15)
-    ("Samsung 260L Double Door Refrigerator", "Energy-efficient frost-free refrigerator with digital inverter compressor, 5-star rated, toughened glass shelves.", 23990, 21990, 45, "Electronics", "https://images.unsplash.com/photo-1571175443880-49e1d25b2bc5?w=400&h=300&fit=crop"),
-    ("LG 1.5 Ton 5 Star Dual Inverter Split AC", "Dual inverter compressor, 4-way swing, anti-bacterial filter, auto-clean, Wi-Fi enabled smart control.", 35990, 33490, 30, "Electronics", "https://picsum.photos/seed/lg-split-ac/400/300"),
-    ("Sony WH-1000XM5 Wireless Headphones", "Industry-leading noise cancellation, 30-hour battery life, multipoint connection, Auto NC Optimizer.", 29990, 26990, 80, "Electronics", "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=400&h=300&fit=crop"),
-    ("Realme Narzo 60 Pro 5G 128GB", "MediaTek Dimensity 6080 5G, 67W SUPERVOOC charging, 5000mAh battery, 64MP OIS triple camera.", 19999, 18999, 120, "Electronics", "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=400&h=300&fit=crop"),
-    ("Samsung Galaxy S23 FE 128GB", "Snapdragon 8 Gen 1, 50MP triple camera, 4500mAh battery, 25W fast charging, IP68 water resistant.", 49999, 44999, 60, "Electronics", "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=400&h=300&fit=crop"),
-    ("Mi 43 Inch 4K Ultra HD Smart Android TV", "Vivid 4K UHD display, PatchWall UI, 20W Dolby Audio, built-in Chromecast and Google Assistant.", 29999, 27999, 55, "Electronics", "https://images.unsplash.com/photo-1593359677879-a4bb92f4333b?w=400&h=300&fit=crop"),
-    ("Lenovo IdeaPad Slim 3 15.6 Inch Laptop", "Intel Core i5 12th Gen, 8GB RAM, 512GB SSD, Full HD IPS display, TUV Rheinland eye-care certified.", 49990, 46990, 40, "Electronics", "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=400&h=300&fit=crop"),
-    ("Canon EOS 1500D 24.1MP DSLR Camera", "24.1MP CMOS sensor, DIGIC 4+ processor, 9-point AF system, Full HD 1080p video, built-in Wi-Fi.", 42990, 39999, 25, "Electronics", "https://images.unsplash.com/photo-1516035069371-29a1b244cc32?w=400&h=300&fit=crop"),
-    ("Apple iPad 10th Gen Wi-Fi 64GB", "A14 Bionic chip, 10.9-inch Liquid Retina display, 12MP front Ultra Wide camera, USB-C connector.", 44900, 44900, 35, "Electronics", "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=400&h=300&fit=crop"),
-    ("JBL Flip 6 Portable Bluetooth Speaker", "Powerful JBL Original Pro Sound, IP67 waterproof and dustproof, 12 hours playtime, PartyBoost.", 9999, 8999, 100, "Electronics", "https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?w=400&h=300&fit=crop"),
-    ("Fire-Boltt Phoenix Ultra Smartwatch", "1.43-inch AMOLED display, Bluetooth calling, SpO2 and heart rate monitoring, 100+ sports modes.", 2999, 2499, 200, "Electronics", "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=400&h=300&fit=crop"),
-    ("boAt Rockerz 450 Bluetooth Headphone", "40mm dynamic drivers, 15 hours playback, soft padded ear cushions, foldable design, voice assistant.", 1999, 1499, 150, "Electronics", "https://images.unsplash.com/photo-1585386959984-a4155224a1ad?w=400&h=300&fit=crop"),
-    ("Dell Inspiron 15 Core i5 11th Gen Laptop", "Intel Core i5 11th Gen, 8GB RAM, 512GB SSD, 15.6-inch FHD Anti-glare display, backlit keyboard.", 57990, 52990, 30, "Electronics", "https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=400&h=300&fit=crop"),
-    ("Apple iPhone 14 128GB Midnight", "A15 Bionic chip, 12MP dual camera, Emergency SOS via satellite, Crash Detection, 5G capable.", 72900, 69900, 50, "Electronics", "https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=400&h=300&fit=crop"),
-    ("HP DeskJet 2331 All-in-One Printer", "Print, scan and copy, USB connectivity, 7.5 ppm black print speed, compact design for home.", 4999, 3999, 60, "Electronics", "https://images.unsplash.com/photo-1612815154858-60aa4c59eaa6?w=400&h=300&fit=crop"),
+    # ELECTRONICS - Laptops
+    ("Apple MacBook Air M2 13-inch",
+     "Supercharged by M2 chip with 8-core CPU and 10-core GPU, Liquid Retina display, Silent fanless design.",
+     1199.00, 1099.00, 45, "Electronics", "Laptops", "Apple", "Laptop", 4.9, 142,
+     "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=500&h=400&fit=crop",
+     ["https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=500&h=400&fit=crop"],
+     {"Processor": "Apple M2 Chip", "RAM": "8GB Unified", "Storage": "256GB SSD", "Display": "13.6-inch Liquid Retina", "Battery Life": "Up to 18 Hours", "Weight": "1.24 kg"},
+     [
+         ("APP-MAC-M2-8-256", "8GB RAM / 256GB SSD", {"RAM": "8GB", "Storage": "256GB SSD"}, 0.0, 45),
+         ("APP-MAC-M2-16-512", "16GB RAM / 512GB SSD", {"RAM": "16GB", "Storage": "512GB SSD"}, 200.0, 30),
+         ("APP-MAC-M2-24-1TB", "24GB RAM / 1TB SSD", {"RAM": "24GB", "Storage": "1TB SSD"}, 500.0, 15)
+     ]),
+    
+    ("Dell XPS 15 OLED Laptop",
+     "Intel Core i7 13th Gen, 16GB DDR5 RAM, 512GB SSD, 15.6-inch 3.5K OLED Touch display, NVIDIA RTX 4050.",
+     1799.00, 1649.00, 30, "Electronics", "Laptops", "Dell", "Laptop", 4.7, 89,
+     "https://images.unsplash.com/photo-1593642632559-0c6d3fc62b89?w=500&h=400&fit=crop",
+     ["https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=500&h=400&fit=crop"],
+     {"Processor": "Intel Core i7-13700H", "RAM": "16GB DDR5", "Storage": "512GB PCIe SSD", "Graphics": "NVIDIA GeForce RTX 4050", "Display": "15.6-inch 3.5K OLED Touch"},
+     [
+         ("DELL-XPS15-16-512", "16GB RAM / 512GB SSD", {"RAM": "16GB", "Storage": "512GB SSD"}, 0.0, 20),
+         ("DELL-XPS15-32-1TB", "32GB RAM / 1TB SSD", {"RAM": "32GB", "Storage": "1TB SSD"}, 350.0, 10)
+     ]),
+    
+    ("ASUS ROG Zephyrus G14 Gaming Laptop",
+     "AMD Ryzen 9, 16GB RAM, 1TB NVMe SSD, RTX 4060 graphics, 165Hz ROG Nebula Display.",
+     1499.00, 1349.00, 25, "Electronics", "Laptops", "ASUS", "Gaming Laptop", 4.8, 110,
+     "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=500&h=400&fit=crop", [],
+     {"Processor": "AMD Ryzen 9 7940HS", "RAM": "16GB DDR5", "Storage": "1TB M.2 NVMe", "Graphics": "NVIDIA RTX 4060 8GB", "Refresh Rate": "165Hz"},
+     [
+         ("ASUS-ROG-G14-16-1TB", "16GB RAM / 1TB SSD", {"RAM": "16GB", "Storage": "1TB SSD"}, 0.0, 15),
+         ("ASUS-ROG-G14-32-2TB", "32GB RAM / 2TB SSD", {"RAM": "32GB", "Storage": "2TB SSD"}, 400.0, 10)
+     ]),
 
-    # CLOTHING (10)
-    ("Mens Regular Fit Cotton Casual Shirt", "100% pure cotton breathable fabric, regular fit, button-down collar, available in 12 colours.", 799, 699, 300, "Clothing", "https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=400&h=300&fit=crop"),
-    ("Womens Floral Anarkali Kurta", "Beautiful floral print anarkali kurta with intricate embroidery, pure cotton, ethnic Indian elegance.", 1199, 999, 200, "Clothing", "https://images.unsplash.com/photo-1583744946564-b52ac1c389c8?w=400&h=300&fit=crop"),
-    ("Levis Mens 511 Slim Fit Jeans", "Premium denim, slim through seat and thighs with straight leg opening, 5-pocket styling, stretch.", 2999, 2499, 180, "Clothing", "https://images.unsplash.com/photo-1542272604-787c3835535d?w=400&h=300&fit=crop"),
-    ("Womens Hooded Trench Coat", "Water-resistant trench coat with removable hood, self-tie belt, oversized pockets, autumn essential.", 3999, 3499, 80, "Clothing", "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=400&h=300&fit=crop"),
-    ("Mens Cotton Polo Neck T-Shirt", "Pique fabric polo t-shirt with two-button placket, ribbed collar and cuffs, machine washable.", 599, 499, 400, "Clothing", "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=300&fit=crop"),
-    ("Womens Chiffon Maxi Summer Dress", "Lightweight chiffon maxi dress with floral print, spaghetti straps, flowy silhouette for summer.", 1299, 999, 150, "Clothing", "https://images.unsplash.com/photo-1515372039744-b8f02a3ae446?w=400&h=300&fit=crop"),
-    ("Van Heusen Mens Slim Fit Formal Trousers", "Wrinkle-resistant fabric, slim fit, inner elastic waistband, 4-pocket design for office wear.", 1599, 1299, 120, "Clothing", "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=400&h=300&fit=crop"),
-    ("Womens Handwoven Banarasi Silk Saree", "Handwoven Banarasi silk with zari work borders, unstitched blouse piece included, festive wear.", 2999, 2199, 60, "Clothing", "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=400&h=300&fit=crop"),
-    ("Mens Woolen Pullover Sweater", "Soft merino wool blend pullover with ribbed cuffs and hem, regular fit, ideal for cold winters.", 1799, 1499, 100, "Clothing", "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=400&h=300&fit=crop"),
-    ("Girls Printed Cotton Kurta Palazzo Set", "Pure cotton kurta with matching palazzo pants, ethnic prints, comfortable daily ethnic wear.", 999, 799, 180, "Clothing", "https://images.unsplash.com/photo-1503944583220-791a2e3b59b8?w=400&h=300&fit=crop"),
+    # ELECTRONICS - Mobiles
+    ("Apple iPhone 15 Pro Max 256GB",
+     "Titanium design, A17 Pro chip, 48MP main camera with 5x Telephoto zoom, Action button.",
+     1199.00, 1149.00, 50, "Electronics", "Mobiles", "Apple", "Smartphone", 4.9, 310,
+     "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=500&h=400&fit=crop",
+     ["https://images.unsplash.com/photo-1632661674596-df8be070a5c5?w=500&h=400&fit=crop"],
+     {"Processor": "Apple A17 Pro", "Display": "6.7-inch Super Retina XDR ProMotion", "Camera": "48MP Main + 12MP Ultra Wide + 12MP 5x Telephoto", "Material": "Titanium Frame"},
+     [
+         ("APP-IP15-256GB", "256GB / Titanium Black", {"Storage": "256GB", "Color": "Titanium Black"}, 0.0, 25),
+         ("APP-IP15-512GB", "512GB / Titanium Natural", {"Storage": "512GB", "Color": "Titanium Natural"}, 200.0, 15),
+         ("APP-IP15-1TB", "1TB / Titanium White", {"Storage": "1TB", "Color": "Titanium White"}, 400.0, 10)
+     ]),
 
-    # HOME & GARDEN (10)
-    ("Prestige 5-Piece Non-Stick Cookware Set", "Hard anodised non-stick coating with Bakelite handles, induction-compatible, PFOA-free surface.", 2999, 2499, 80, "Home & Garden", "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?w=400&h=300&fit=crop"),
-    ("Philips AC1215 Air Purifier 57 sqm", "True HEPA filter removes 99.97% particles, VitaShield IPS technology, CADR 333m3/h, quiet mode.", 11990, 9999, 40, "Home & Garden", "https://picsum.photos/seed/air-purifier-home/400/300"),
-    ("Orient Electric Aeroslim Pedestal Fan 400mm", "BLDC motor, IoT-enabled smart fan, 5 speed settings, 35% energy saving, remote control included.", 4499, 3499, 70, "Home & Garden", "https://picsum.photos/seed/electric-fan/400/300"),
-    ("Pigeon Stovekraft Induction Cooktop 2000W", "Auto voltage regulator, 7 preset menus, feather touch controls, crystal glass top, 2-year warranty.", 2199, 1799, 90, "Home & Garden", "https://picsum.photos/seed/induction-cooker/400/300"),
-    ("Havells Lumeno 8W LED Table Lamp", "Eye-care technology, 3-level dimmer, USB charging port, 360-degree rotating head, 4000K white.", 1199, 899, 150, "Home & Garden", "https://images.unsplash.com/photo-1507473885765-e6ed057f782c?w=400&h=300&fit=crop"),
-    ("Milton Thermosteel Flask 1 Litre", "Double-wall stainless steel vacuum insulated, keeps hot 24 hrs and cold 48 hrs, leak-proof lid.", 799, 599, 250, "Home & Garden", "https://images.unsplash.com/photo-1602143407151-7111542de6e8?w=400&h=300&fit=crop"),
-    ("IFB 25L Solo Microwave Oven", "Child lock, 51 auto-cook menus, steam clean, deodorize feature, stainless steel cavity.", 10990, 8999, 45, "Home & Garden", "https://images.unsplash.com/photo-1584568694244-14fbdf83bd30?w=400&h=300&fit=crop"),
-    ("Cello Opalware Dinner Set 35 Pieces", "Break-resistant opalware, dishwasher safe, microwave safe, scratch-resistant glaze, elegant design.", 1999, 1499, 100, "Home & Garden", "https://images.unsplash.com/photo-1490818387583-1baba5e638af?w=400&h=300&fit=crop"),
-    ("Usha Dream Stitch Electric Sewing Machine", "23 stitch patterns, auto needle threader, drop feed for free motion, built-in light, foot pedal.", 9499, 7999, 30, "Home & Garden", "https://picsum.photos/seed/sewing-machine/400/300"),
-    ("Borosil Glass Mixing Bowl Set of 3", "Borosilicate glass, microwave and oven safe to 300C, dishwasher safe, airtight snap-lock lids.", 999, 799, 120, "Home & Garden", "https://images.unsplash.com/photo-1585515320310-259814833e62?w=400&h=300&fit=crop"),
+    ("Samsung Galaxy S24 Ultra 5G",
+     "Snapdragon 8 Gen 3 for Galaxy, 200MP camera, built-in S Pen, Galaxy AI features, 5000mAh battery.",
+     1299.00, 1199.00, 40, "Electronics", "Mobiles", "Samsung", "Smartphone", 4.8, 240,
+     "https://images.unsplash.com/photo-1610945265064-0e34e5519bbf?w=500&h=400&fit=crop", [],
+     {"Processor": "Snapdragon 8 Gen 3", "Display": "6.8-inch Dynamic AMOLED 2X 120Hz", "Camera": "200MP Quad Camera", "Stylus": "Built-in S Pen"},
+     [
+         ("SAM-S24U-256GB", "256GB / Titanium Gray", {"Storage": "256GB", "Color": "Titanium Gray"}, 0.0, 25),
+         ("SAM-S24U-512GB", "512GB / Titanium Violet", {"Storage": "512GB", "Color": "Titanium Violet"}, 180.0, 15)
+     ]),
 
-    # BEAUTY (5)
-    ("Lakme 9 to 5 Weightless Mousse Foundation", "Buildable blendable coverage, SPF 8 protection, 24-hour wear, available in 9 Indian skin shades.", 499, 399, 200, "Beauty", "https://images.unsplash.com/photo-1586495777744-4e6232bf2223?w=400&h=300&fit=crop"),
-    ("Himalaya Purifying Neem Face Wash 150ml", "Neem and turmeric extracts purify skin and prevent pimples, gentle pH-balanced daily formula.", 249, 199, 500, "Beauty", "https://images.unsplash.com/photo-1556228578-8c89e6adf883?w=400&h=300&fit=crop"),
-    ("Mamaearth Vitamin C Face Serum 30ml", "2% vitamin C with niacinamide and kojic acid for brightening, even skin tone and dark spot reduction.", 699, 599, 180, "Beauty", "https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=400&h=300&fit=crop"),
-    ("LOreal Paris Total Repair 5 Shampoo 400ml", "5-action repair formula restores strength, smoothness and shine to weak, damaged hair.", 449, 349, 300, "Beauty", "https://images.unsplash.com/photo-1535585209827-a15fcdbc4c2d?w=400&h=300&fit=crop"),
-    ("Nivea Men Dark Spot Reduction Face Wash", "Active charcoal removes 10x more dark spots, oil control formula, acne-care daily face wash.", 229, 179, 400, "Beauty", "https://picsum.photos/seed/mens-facewash/400/300"),
+    # ELECTRONICS - Headphones
+    ("Sony WH-1000XM5 Noise Canceling Headphones",
+     "Industry-leading noise cancellation, 30-hour battery life, multipoint Bluetooth connection, crystal clear call quality.",
+     399.00, 329.00, 85, "Electronics", "Headphones", "Sony", "Headphones", 4.9, 450,
+     "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=500&h=400&fit=crop",
+     ["https://images.unsplash.com/photo-1583394838336-acd977736f90?w=500&h=400&fit=crop"],
+     {"Noise Cancellation": "Dual Processor Auto NC", "Battery Life": "Up to 30 Hours", "Connectivity": "Bluetooth 5.2 Multipoint", "Drivers": "30mm Precision Engineered"},
+     [
+         ("SONY-XM5-BLK", "Black Edition", {"Color": "Black"}, 0.0, 50),
+         ("SONY-XM5-SLV", "Silver Edition", {"Color": "Silver"}, 0.0, 35)
+     ]),
 
-    # SPORTS (8)
-    ("Adidas Duramo SL Running Shoes Men", "Lightweight breathable mesh upper, Cloudfoam cushioned midsole, Adiwear outsole, 5 colour options.", 4999, 3999, 150, "Sports", "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=400&h=300&fit=crop"),
-    ("SS Master Kashmir Willow Cricket Bat", "Kashmir willow blade, round-shaped cane handle, ideal for leather ball cricket, full size SH.", 1799, 1499, 80, "Sports", "https://images.unsplash.com/photo-1531415074968-036ba1b575da?w=400&h=300&fit=crop"),
-    ("Nivia Storm Football Size 5", "Machine-stitched PU outer casing, nylon wound, natural latex bladder, FIFA-inspected quality.", 799, 599, 200, "Sports", "https://images.unsplash.com/photo-1575361204480-aadea25e6e68?w=400&h=300&fit=crop"),
-    ("Cosco CB-85 Badminton Racket Set of 2", "Aluminium frame, full-cover carry bag, 3 nylon shuttlecocks included, ideal for beginners.", 1199, 899, 120, "Sports", "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?w=400&h=300&fit=crop"),
-    ("Boldfit Heavy Duty Gym Bag 45L", "Water-resistant polyester, separate shoe compartment, padded shoulder strap, 6 pockets.", 999, 799, 160, "Sports", "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400&h=300&fit=crop"),
-    ("Boldfit Yoga Mat 6mm Anti-Slip TPE", "Eco-friendly TPE material, double-layer anti-slip design, alignment lines, carry strap included.", 699, 499, 200, "Sports", "https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?w=400&h=300&fit=crop"),
-    ("Puma Wired Run IDP Running Shoes Men", "Lightweight mesh upper, SoftFoam+ sockliner cushioning, rubber outsole for multi-surface grip.", 5999, 4499, 100, "Sports", "https://images.unsplash.com/photo-1606107557195-0e29a4b5b4aa?w=400&h=300&fit=crop"),
-    ("Prokyde Swimming Goggles Anti-Fog UV", "Anti-fog UV-protective polycarbonate lenses, adjustable silicone strap, wide-angle vision.", 599, 449, 180, "Sports", "https://images.unsplash.com/photo-1530549387789-4c1017266635?w=400&h=300&fit=crop"),
+    ("Apple AirPods Pro 2nd Gen",
+     "Active Noise Cancellation, Transparency mode, Personalized Spatial Audio, MagSafe Charging Case USB-C.",
+     249.00, 219.00, 100, "Electronics", "Headphones", "Apple", "Earbuds", 4.8, 520,
+     "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=500&h=400&fit=crop", [],
+     {"Chip": "Apple H2 Headphone Chip", "Noise Cancellation": "Active Noise Cancellation + Adaptive Audio", "Charging Case": "MagSafe (USB-C) with Speaker & Lanyard Loop"},
+     [
+         ("APP-AIRPODS-PRO2", "Standard White USB-C", {"Color": "White", "Connector": "USB-C"}, 0.0, 100)
+     ]),
 
-    # BOOKS (6)
-    ("Atomic Habits by James Clear", "Proven framework for getting 1% better every day. Over 10 million copies sold worldwide.", 499, 399, 300, "Books", "https://images.unsplash.com/photo-1544947950-fa07a98d237f?w=400&h=300&fit=crop"),
-    ("The Psychology of Money by Morgan Housel", "19 short stories exploring how people think about money, wealth and making financial decisions.", 449, 349, 250, "Books", "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=400&h=300&fit=crop"),
-    ("Rich Dad Poor Dad by Robert Kiyosaki", "Worlds bestselling personal finance book, challenges conventional beliefs about money and investing.", 399, 299, 280, "Books", "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&h=300&fit=crop"),
-    ("Wings of Fire by APJ Abdul Kalam", "Autobiography of Indias beloved scientist and 11th President, an inspiring story of perseverance.", 299, 249, 350, "Books", "https://images.unsplash.com/photo-1589829085413-56de8ae18c73?w=400&h=300&fit=crop"),
-    ("The Alchemist by Paulo Coelho", "A timeless fable about following your dream and listening to your heart, sold in 80 languages.", 399, 299, 400, "Books", "https://images.unsplash.com/photo-1506880018603-83d5b814b5a6?w=400&h=300&fit=crop"),
-    ("The Intelligent Investor by Benjamin Graham", "The definitive book on value investing, recommended by Warren Buffett as the best book on investing.", 599, 499, 200, "Books", "https://images.unsplash.com/photo-1554244933-d876deb6b2ff?w=400&h=300&fit=crop"),
-
-    # TOYS (6)
-    ("LEGO Classic Creative Bricks 484 Pieces", "484 pieces in 29 colours with storage box, encourages creativity and STEM learning for kids 4+.", 3999, 2999, 60, "Toys", "https://images.unsplash.com/photo-1587654780291-39c9404d746b?w=400&h=300&fit=crop"),
-    ("Hot Wheels 5-Car Gift Pack Assorted", "5 die-cast 1:64 scale cars with detailed designs and rolling wheels, ideal for collectors aged 3+.", 799, 599, 200, "Toys", "https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400&h=300&fit=crop"),
-    ("Funskool Scrabble Original Board Game", "Classic word game for 2-4 players, 100 letter tiles, rotating board, English edition, age 10+.", 999, 699, 80, "Toys", "https://images.unsplash.com/photo-1610890716171-6b1bb98ffd09?w=400&h=300&fit=crop"),
-    ("Hasbro Monopoly Classic Board Game", "The original property trading game for 2-6 players with tokens, money, cards and full gameboard.", 1299, 999, 70, "Toys", "https://images.unsplash.com/photo-1611996575749-79a3a250f948?w=400&h=300&fit=crop"),
-    ("Mattel Hot Wheels Radio Control Car", "Full-function radio control, 1:28 scale, rechargeable battery and USB charger included.", 1499, 1199, 50, "Toys", "https://images.unsplash.com/photo-1563861826100-9cb868fdbe1c?w=400&h=300&fit=crop"),
-    ("Meccano 25-in-1 Engineering Building Kit", "Build 25 working models with 225 real metal pieces, includes motor, wrench and screwdriver.", 2999, 1999, 40, "Toys", "https://picsum.photos/seed/meccano-kit/400/300"),
+    # CLOTHING - Mens & Womens
+    ("Men's Premium Cotton Denim Jacket",
+     "Classic vintage denim jacket with brass buttons, durable 100% cotton fabric, dual chest pockets.",
+     89.00, 69.00, 120, "Clothing", "Mens", "Levi's", "Jacket", 4.6, 98,
+     "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=500&h=400&fit=crop", [],
+     {"Material": "100% Heavyweight Cotton Denim", "Fit": "Regular Classic", "Closure": "Button Front", "Care": "Machine Wash Cold"},
+     [
+         ("LEVI-DJ-M", "Medium Size", {"Size": "M"}, 0.0, 40),
+         ("LEVI-DJ-L", "Large Size", {"Size": "L"}, 0.0, 50),
+         ("LEVI-DJ-XL", "X-Large Size", {"Size": "XL"}, 0.0, 30)
+     ])
 ]
 
 conn = sqlite3.connect("test.db")
 cur = conn.cursor()
 
-cur.execute("DELETE FROM cart_items")
-cur.execute("DELETE FROM events")
+# Ensure Tables exist
+cur.execute("""
+CREATE TABLE IF NOT EXISTS product_variants (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    product_id INTEGER NOT NULL,
+    sku TEXT UNIQUE NOT NULL,
+    name TEXT NOT NULL,
+    attributes TEXT,
+    price_modifier REAL DEFAULT 0.0,
+    base_price REAL NOT NULL,
+    current_price REAL NOT NULL,
+    stock INTEGER DEFAULT 50,
+    reserved_stock INTEGER DEFAULT 0,
+    sold_stock INTEGER DEFAULT 0,
+    images TEXT,
+    is_active INTEGER DEFAULT 1,
+    FOREIGN KEY (product_id) REFERENCES products (id)
+);
+""")
+
+# Seed Categories
+for cat in CATEGORIES:
+    cur.execute("""
+        INSERT OR IGNORE INTO categories (name, slug, description, image_url)
+        VALUES (?, ?, ?, ?)
+    """, (cat["name"], cat["slug"], cat["description"], cat["image_url"]))
+
+# Clear old products & variants for seed refresh
+cur.execute("DELETE FROM product_variants")
 cur.execute("DELETE FROM products")
 
 for p in PRODUCTS:
-    cur.execute(
-        "INSERT INTO products (name, description, base_price, current_price, stock, category, image_url) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        p
-    )
+    name, desc, base_p, curr_p, stock, cat, subcat, brand, ptype, rating, rcount, img, add_imgs, specs_dict, variants_list = p
+    imgs_json = json.dumps([img] + add_imgs)
+    specs_json = json.dumps(specs_dict)
+    
+    cur.execute("""
+        INSERT INTO products (name, description, base_price, current_price, stock, available_stock, category, subcategory, brand, product_type, rating, review_count, image_url, images, specifications, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved')
+    """, (name, desc, base_p, curr_p, stock, stock, cat, subcat, brand, ptype, rating, rcount, img, imgs_json, specs_json))
+    
+    product_id = cur.lastrowid
+    
+    # Insert variants for this product
+    for v in variants_list:
+        sku, vname, attrs_dict, price_mod, vstock = v
+        v_base_p = base_p + price_mod
+        v_curr_p = curr_p + price_mod
+        attrs_json = json.dumps(attrs_dict)
+        
+        cur.execute("""
+            INSERT INTO product_variants (product_id, sku, name, attributes, price_modifier, base_price, current_price, stock, is_active)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)
+        """, (product_id, sku, vname, attrs_json, price_mod, v_base_p, v_curr_p, vstock))
+
+# Seed Today's Deals for top discounted products
+cur.execute("DELETE FROM deals")
+cur.execute("SELECT id, name, base_price, current_price FROM products WHERE current_price < base_price LIMIT 6")
+top_discounted = cur.fetchall()
+
+now = datetime.utcnow()
+end = now + timedelta(hours=12, minutes=45)
+
+for prod in top_discounted:
+    pid, pname, bp, cp = prod
+    disc_pct = round(((bp - cp) / bp) * 100, 1)
+    cur.execute("""
+        INSERT INTO deals (product_id, discount_percentage, deal_price, start_time, end_time, is_active)
+        VALUES (?, ?, ?, ?, ?, 1)
+    """, (pid, disc_pct, cp, now.isoformat(), end.isoformat()))
 
 conn.commit()
-print(f"Inserted {len(PRODUCTS)} products")
-cur.execute("SELECT id, name, current_price, category FROM products LIMIT 5")
-for row in cur.fetchall():
-    print(row)
+print(f"Successfully seeded {len(CATEGORIES)} categories, {len(PRODUCTS)} products with variants & specifications, and active deals!")
 conn.close()

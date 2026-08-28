@@ -128,7 +128,7 @@ def build_invoice_pdf(order, items, user) -> io.BytesIO:
 
     # Header
     elements.append(Paragraph("INVOICE", title_style))
-    elements.append(Paragraph("PriceWave E-Commerce", subtitle_style))
+    elements.append(Paragraph("FluxCart E-Commerce", subtitle_style))
     elements.append(Spacer(1, 4 * mm))
 
     # Order info & customer info side by side
@@ -261,7 +261,7 @@ def build_invoice_pdf(order, items, user) -> io.BytesIO:
 
     # Footer
     elements.append(Paragraph(
-        "Thank you for shopping with PriceWave!",
+        "Thank you for shopping with FluxCart!",
         ParagraphStyle("footer", parent=normal_style, fontSize=9, textColor=MUTED, alignment=TA_CENTER),
     ))
     elements.append(Paragraph(

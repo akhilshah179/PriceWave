@@ -42,6 +42,7 @@ const STATUS_LABELS = {
    Tab: Account Settings
    ════════════════════════════════════════ */
 const AccountTab = ({ user, onProfileUpdated }) => {
+  const { logout } = useAuth();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [saving, setSaving] = useState(false);
@@ -88,6 +89,29 @@ const AccountTab = ({ user, onProfileUpdated }) => {
         <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid var(--border)', fontSize: '0.82rem', color: 'var(--muted)' }}>
           <div><strong>Role:</strong> {user?.role?.toUpperCase()}</div>
           <div><strong>Member since:</strong> {formatDate(user?.created_at)}</div>
+        </div>
+
+        <div style={{ marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #fee2e2' }}>
+          <button
+            type="button"
+            onClick={() => {
+              logout();
+              window.location.href = '/login';
+            }}
+            style={{
+              background: '#fee2e2',
+              color: '#dc2626',
+              border: '1px solid #fecaca',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.5rem',
+              width: '100%',
+              justifyContent: 'center',
+              padding: '0.75rem'
+            }}
+          >
+            <LogOut size={16} /> Sign Out of Account / Switch User
+          </button>
         </div>
       </div>
     </div>
@@ -181,7 +205,7 @@ const AddressTab = ({ userId }) => {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
         <h3 style={{ margin: 0, fontWeight: 700 }}>Manage Addresses</h3>
         {!showForm && (
-          <button onClick={() => { setShowForm(true); setEditingId(null); }} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem' }}>
+          <button className="btn-add-address-trigger" onClick={() => { setShowForm(true); setEditingId(null); }}>
             <Plus size={16} /> Add Address
           </button>
         )}
@@ -190,11 +214,11 @@ const AddressTab = ({ userId }) => {
       {showForm && <AddressForm onSave={handleAdd} onCancel={() => setShowForm(false)} saving={saving} />}
 
       {addresses.length === 0 && !showForm ? (
-        <div className="empty-state">
-          <MapPin size={48} color="var(--muted)" />
+        <div className="empty-address-prompt">
+          <MapPin size={48} color="#94a3b8" />
           <h3 style={{ margin: '0.5rem 0 0.25rem', fontWeight: 700 }}>No addresses saved</h3>
-          <p style={{ color: 'var(--muted)', margin: '0 0 1rem', fontSize: '0.9rem' }}>Add an address for faster checkout.</p>
-          <button onClick={() => setShowForm(true)} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', margin: '0 auto' }}>
+          <p style={{ color: '#64748b', margin: '0 0 1rem', fontSize: '0.9rem' }}>Add an address for faster checkout.</p>
+          <button className="btn-add-address-trigger" onClick={() => setShowForm(true)} style={{ margin: '0 auto' }}>
             <Plus size={16} /> Add Address
           </button>
         </div>

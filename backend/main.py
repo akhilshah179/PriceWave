@@ -6,7 +6,7 @@ from contextlib import asynccontextmanager
 
 from .database import engine, Base, AsyncSessionLocal
 from .config import settings
-from .routers import auth, products, admin, user, cart, invoice
+from .routers import auth, products, admin, user, cart, invoice, deals, seller, support
 from .services.websocket_manager import manager
 from .models import db_models
 from .services.pricing_engine import pricing_engine
@@ -15,7 +15,7 @@ from sqlalchemy.future import select
 async def run_periodic_pricing_update():
     while True:
         try:
-            await asyncio.sleep(10)
+            await asyncio.sleep(15)
             async with AsyncSessionLocal() as db:
                 result = await db.execute(select(db_models.Product))
                 products = result.scalars().all()
@@ -24,15 +24,20 @@ async def run_periodic_pricing_update():
                     new_price = await pricing_engine.update_product_price(db, product)
                     updates.append({"product_id": product.id, "new_price": new_price})
                 
-                if updates:
-                    await manager.broadcast({
-                        "type": "price_update",
-                        "updates": updates,
-                    })
+                try:
+                    await db.commit()
+                    if updates:
+                        await manager.broadcast({
+                            "type": "price_update",
+                            "updates": updates,
+                        })
+                except Exception as ce:
+                    await db.rollback()
         except asyncio.CancelledError:
             break
         except Exception as e:
             print("Background pricing task error:", e)
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -50,7 +55,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="PriceWave API",
+    title="FluxCart API",
     description="E-Commerce API",
     version="1.0.0",
     lifespan=lifespan
@@ -68,13 +73,22 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from .routers import auth, products, admin, user, cart, invoice, deals, seller, support, orders
+
 # Include Routers
 app.include_router(auth.router)
 app.include_router(products.router)
+app.include_router(products.categories_router)
 app.include_router(admin.router)
 app.include_router(user.router)
+app.include_router(user.users_me_router)
 app.include_router(cart.router)
+app.include_router(orders.router)
 app.include_router(invoice.router)
+app.include_router(deals.router)
+app.include_router(seller.router)
+app.include_router(support.router)
+
 
 
 @app.websocket("/ws")
@@ -89,4 +103,4 @@ async def websocket_endpoint(websocket: WebSocket):
 
 @app.get("/")
 async def root():
-    return {"message": "Welcome to PriceWave E-Commerce Engine API"}
+    return {"message": "Welcome to FluxCart E-Commerce Engine API"}
